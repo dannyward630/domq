@@ -151,6 +151,11 @@ pub const RULES: &[Rule] = &[
         summary: "An end tag that also closed elements whose end tag is required",
     },
     Rule {
+        name: "duplicate-attr",
+        level: Level::Warning,
+        summary: "An attribute name repeated on the same start tag",
+    },
+    Rule {
         name: "stray-end-tag",
         level: Level::Warning,
         summary: "An end tag with no matching open element",
@@ -2363,6 +2368,7 @@ fn other_parse_error(src: &str, e: &ParseError) -> Raw {
         ErrorKind::UnexpectedEof => (Level::Warning, "unexpected-eof"),
         ErrorKind::BogusComment => (Level::Warning, "bogus-comment"),
         ErrorKind::UnexpectedEqualsSign => (Level::Warning, "unexpected-equals-sign"),
+        ErrorKind::DuplicateAttribute => (Level::Warning, "duplicate-attr"),
         _ => (Level::Warning, "parse-error"),
     };
     let message = match (&e.kind, tag_at(src, e.position)) {
@@ -3570,6 +3576,29 @@ mod tests {
     }
 
     #[test]
+    fn duplicate_attributes_point_to_each_repeated_name() {
+        assert_eq!(
+            report("<a href=1 href=2 HREF=3>x</a>"),
+            [
+                (
+                    1,
+                    11,
+                    Level::Warning,
+                    "duplicate-attr",
+                    "duplicate attribute".to_string()
+                ),
+                (
+                    1,
+                    18,
+                    Level::Warning,
+                    "duplicate-attr",
+                    "duplicate attribute".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
     fn other_parse_errors() {
         assert_eq!(
             report("<p>a</p></div>\n<p>&bogus;</p><!x>"),
@@ -3630,7 +3659,7 @@ mod tests {
         let html = "<!doctype html>\r<html><body><h3 id=a>é<a href=x><img></a>\n<div id=a>\
                     <b><i>&bogus;</b><table><tr><td>1<td></table><!-- c --><svg><path/>\
                     </div></p><button><input type=button value=''><h1>x<h2>y</h2><!x>\
-                    <h4>z</h4><p =x>&copy 2026<input type=image><label for=no>l</label>\
+                    <h4>z</h4><p =x a A>&copy 2026<input type=image><label for=no>l</label>\
                     <a href=#no>n</a><input><iframe></iframe><a href=/><button>b</button></a>\
                     <p role=buton aria-labeledby=x tabindex=1>p</p><table><tr><td>1<td>2<tr>\
                     <td>3<td>4</table><center>c</center><form><button>f</button></form>\

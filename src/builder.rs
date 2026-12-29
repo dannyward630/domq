@@ -242,7 +242,20 @@ impl<'a, S: Sink<'a>> TreeBuilder<'a, S> {
             self.error(pos, ErrorKind::ImplicitlyClosed);
         }
 
-        for &(k, v) in attrs {
+        // Bound the work on wide tags without allocating another list. Check
+        // the first names and the nearest ones without comparing any twice.
+        const CHECKED_NAMES: usize = 64;
+        for (i, &(k, v)) in attrs.iter().enumerate() {
+            let prior = attrs.iter().take(i);
+            let first = prior.clone().take(CHECKED_NAMES);
+            let recent = prior.skip(CHECKED_NAMES).rev().take(CHECKED_NAMES);
+            if first
+                .chain(recent)
+                .any(|(name, _)| name.eq_ignore_ascii_case(k))
+                && let Some(at) = self.source_offset(k)
+            {
+                self.error(at, ErrorKind::DuplicateAttribute);
+            }
             let value = v.as_str();
             if let Some((at, kind)) = self.sink.attr(k, value) {
                 // At the `&`; the tag's start if the value can't be located.

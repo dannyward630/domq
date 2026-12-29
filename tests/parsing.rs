@@ -788,6 +788,56 @@ fn entity_problems_are_reported_at_their_ampersand() {
     assert_eq!(positions(html), [9, html.find("&#").unwrap()]);
 }
 
+#[test]
+fn duplicate_attributes_keep_the_first_value_and_report_each_repeat() {
+    let html = "<a href=1 href=2 HREF=3>x</a>";
+    let dom = parse(html);
+    let a = dom.root().unwrap();
+    assert_eq!(a.attr("HREF"), Some("1"));
+    assert_eq!(dom.to_html(), r#"<a href="1" href="2" href="3">x</a>"#);
+    let errors = dom.errors();
+    assert_eq!(errors.len(), 2);
+    assert!(
+        errors
+            .iter()
+            .all(|e| e.kind == ErrorKind::DuplicateAttribute)
+    );
+    assert_eq!(errors[0].position, html.find("href=2").unwrap());
+    assert_eq!(errors[1].position, html.find("HREF=3").unwrap());
+    let mut events = domq::events(html);
+    events.by_ref().for_each(drop);
+    assert_eq!(events.errors(), errors);
+}
+
+#[test]
+fn duplicate_attributes_fold_only_ascii_and_reset_at_each_tag() {
+    let html = "<i Ä ä x></i><i x X></i>";
+    let dom = parse(html);
+    assert_eq!(dom.errors().len(), 1);
+    assert_eq!(dom.errors()[0].position, html.find('X').unwrap());
+}
+
+#[test]
+fn duplicate_attributes_on_a_wide_tag_are_not_quadratic() {
+    use std::fmt::Write;
+    let mut html = String::from("<img");
+    for i in 0..49_998 {
+        write!(html, " data-{i}").unwrap();
+    }
+    html.push_str(" DATA-49997 DATA-0>");
+    let start = std::time::Instant::now();
+    let dom = parse(&html);
+    assert!(
+        start.elapsed().as_millis() < LINEAR_TIME_LIMIT_MS,
+        "took {:?}",
+        start.elapsed()
+    );
+    assert_eq!(dom.root().unwrap().attributes().count(), 50_000);
+    assert_eq!(dom.errors().len(), 2);
+    assert_eq!(dom.errors()[0].position, html.find("DATA-49997").unwrap());
+    assert_eq!(dom.errors()[1].position, html.find("DATA-0").unwrap());
+}
+
 // An `=` where an attribute name starts begins the name (#235).
 
 #[test]

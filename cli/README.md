@@ -362,6 +362,7 @@ tests/pages/messy.html:7:54: warning: stray end tag with no matching open elemen
 | `deprecated-element` | warning | an obsolete element (`<center>`, `<font>`, `<marquee>`, `<frame>`, `<tt>`, `<strike>`, …), with what to use instead; not inside SVG or MathML |
 | `unclosed-element` | warning | an element whose end tag HTML requires, closed by another tag or never closed |
 | `mismatched-end-tag` | warning | an end tag that also closed such elements (`<b><i>x</b>`) |
+| `duplicate-attr` | warning | an attribute name repeated on the same start tag (compared with the first 64 and preceding 64 names) |
 | `stray-end-tag`, `unterminated-tag`, `unterminated-comment`, `unterminated-cdata`, `unexpected-eof`, `bogus-comment`, `unexpected-equals-sign`, `parse-error` | warning | other markup the parser recovered from |
 | `implicitly-closed` | note | an omitted *optional* end tag (`</li>`, `</p>`, `</td>`, …) — valid HTML |
 | `unknown-entity` | note | an `&name;` or `&#…` that is no character reference, left as written |

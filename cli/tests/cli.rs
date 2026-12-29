@@ -2176,7 +2176,7 @@ fn lint_sarif() {
             r#""message":{"text":"<img> has no alt attribute (use alt=\"\" for a decorative image)"},"#,
             r#""locations":[{"physicalLocation":{"artifactLocation":{"uri":"site/a.html"},"#,
             r#""region":{"startLine":2,"startColumn":3}}}]},"#,
-            r#"{"ruleId":"implicitly-closed","ruleIndex":28,"level":"error","#,
+            r#"{"ruleId":"implicitly-closed","ruleIndex":29,"level":"error","#,
             r#""message":{"text":"<p> implicitly closed by the end of input"},"#,
             r#""locations":[{"physicalLocation":{"artifactLocation":{"uri":"site/a.html"},"#,
             r#""region":{"startLine":2,"startColumn":25}}}]}]}]}"#,

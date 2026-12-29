@@ -75,6 +75,11 @@ pub enum ErrorKind {
     /// browsers it starts the name: this attribute is called `=x`. The
     /// position is that of the `=`.
     UnexpectedEqualsSign,
+    /// An attribute name repeated on the same start tag (ASCII case-insensitive).
+    /// The position is the start of the repeated name. All attributes are kept.
+    /// To bound the work on wide tags, each name is compared with the first
+    /// 64 names and the 64 immediately before it. Other repeats can be missed.
+    DuplicateAttribute,
 }
 
 impl ErrorKind {
@@ -91,6 +96,7 @@ impl ErrorKind {
             ErrorKind::MissingSemicolon => "character reference without its ';'",
             ErrorKind::BogusComment => "bogus comment",
             ErrorKind::UnexpectedEqualsSign => "'=' before an attribute name",
+            ErrorKind::DuplicateAttribute => "duplicate attribute",
         }
     }
 }

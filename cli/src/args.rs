@@ -455,6 +455,8 @@ RULES:
                                  closed by another tag, or never closed
     mismatched-end-tag  warning  an end tag that also closed such elements
                                  (<b><i>x</b>)
+    duplicate-attr      warning  an attribute name repeated on the same start
+                                 tag (checks the first 64 and previous 64 names)
     stray-end-tag, unterminated-tag, unterminated-comment, unterminated-cdata,
     unexpected-eof, bogus-comment, unexpected-equals-sign, parse-error
                         warning  other markup the parser had to recover from
