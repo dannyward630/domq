@@ -263,7 +263,7 @@ recovered from in `Document.errors`.
 | `links(base_url=None)`, `resources(base_url=None)` | `list[Link]` (`.url`, `.text`, `.element`) / `list[Resource]` |
 | `tables(selector="table")`, `to_csv(selector="table")` | tables as rows of cells / as CSV |
 | `outline() -> PageOutline` | landmarks, headings and controls (`.nodes`, `to_text()`, `to_json()`) |
-| `errors -> list[tuple[int, str]]` | `(byte_offset, message)` recovery diagnostics |
+| `errors -> list[tuple[int, str]]` | `(character_offset, message)` recovery diagnostics |
 | `root -> Element \| None`, `roots -> list[Element]` | the first / all top-level elements |
 
 | `Element` | |

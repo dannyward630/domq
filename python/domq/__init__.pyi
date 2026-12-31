@@ -207,7 +207,7 @@ class Chunk:
         """The heading path joined with ``" > "`` for RAG context."""
     @property
     def byte_size(self) -> int:
-        """Byte size of the chunk Markdown."""
+        """UTF-8 byte size of the Markdown. len(chunk) counts characters."""
     def __len__(self) -> int: ...
     def __str__(self) -> str: ...
     def __repr__(self) -> str: ...
@@ -242,7 +242,7 @@ class OutlineNode:
         """Hierarchy depth in the outline (0 for top-level landmarks)."""
     @property
     def source_range(self) -> Optional[tuple[int, int]]:
-        """Byte range in the original HTML source, if known."""
+        """Half-open character range in the decoded Python string, if known."""
     def to_json(self) -> str:
         """Render this outline node as a JSON string."""
     def __repr__(self) -> str: ...
@@ -374,8 +374,8 @@ class Document:
         dicts)."""
     @property
     def errors(self) -> list[tuple[int, str]]:
-        """Recovery diagnostics as ``(byte_offset, message)`` tuples; empty for
-        clean input. Offsets index the UTF-8 encoding of the source."""
+        """Recovery diagnostics as ``(character_offset, message)`` tuples; empty for
+        clean input. Offsets index the decoded Python string."""
     @property
     def root(self) -> Optional[Element]:
         """The first top-level element (``<html>`` for a typical page), or

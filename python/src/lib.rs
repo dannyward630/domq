@@ -80,15 +80,15 @@ fn to_selector<'a>(obj: &'a Bound<'_, PyAny>) -> PyResult<SelectorInput<'a>> {
 fn parse(py: Python<'_>, source: &Bound<'_, PyAny>, encoding: Option<&str>) -> PyResult<Document> {
     if source.is_instance_of::<PyString>() {
         let s = source.extract::<PyBackedStr>()?;
-        let dom = maybe_detach(py, s.len() >= DETACH_BYTES, move || domq::parse(&s));
-        Ok(Document::new(dom))
+        let dom = maybe_detach(py, s.len() >= DETACH_BYTES, move || Document::parse(&s));
+        Ok(dom)
     } else if source.is_instance_of::<PyBytes>() {
         let b = source.extract::<PyBackedBytes>()?;
         let encoding_owned = encoding.map(str::to_owned);
         let dom = maybe_detach(py, b.len() >= DETACH_BYTES, move || {
-            domq::parse_bytes_with(&b, encoding_owned.as_deref())
+            Document::parse(&domq::decode_with(&b, encoding_owned.as_deref()).text)
         });
-        Ok(Document::new(dom))
+        Ok(dom)
     } else {
         Err(PyTypeError::new_err("source must be str or bytes"))
     }
@@ -470,14 +470,14 @@ impl Chunk {
         self.heading_path.join(" > ")
     }
 
-    /// Byte size of the chunk Markdown.
+    /// UTF-8 byte size of the Markdown. len(chunk) counts characters.
     #[getter]
     fn byte_size(&self) -> usize {
         self.markdown.len()
     }
 
     fn __len__(&self) -> usize {
-        self.markdown.len()
+        self.markdown.chars().count()
     }
 
     fn __str__(&self) -> &str {
@@ -487,13 +487,9 @@ impl Chunk {
     fn __repr__(&self) -> String {
         let ctx = self.context();
         if ctx.is_empty() {
-            format!("<Chunk len={}>", self.markdown.len())
+            format!("<Chunk len={}>", self.__len__())
         } else {
-            format!(
-                "<Chunk context={} len={}>",
-                py_repr(&ctx),
-                self.markdown.len()
-            )
+            format!("<Chunk context={} len={}>", py_repr(&ctx), self.__len__())
         }
     }
 }
@@ -554,7 +550,7 @@ impl OutlineNode {
         self.inner.depth
     }
 
-    /// Byte range in the original HTML source, if known.
+    /// Half-open character range in the decoded Python string, if known.
     #[getter]
     fn source_range(&self) -> Option<(usize, usize)> {
         self.inner.source_range
@@ -651,6 +647,9 @@ impl PageOutline {
 #[pyclass(frozen, module = "domq")]
 struct Document {
     dom: Dom,
+    // For each 64-byte block: preceding UTF-8 continuation count and a
+    // bit per continuation byte. ASCII documents need no index.
+    positions: Vec<(usize, u64)>,
     /// The last `Dom::base_url` answer, with the argument it answered. Finding
     /// the base scans the whole document when it has no `<base>`, so an
     /// element loop calling `links()` with one `base_url` does it once.
@@ -658,9 +657,46 @@ struct Document {
 }
 
 impl Document {
-    fn new(dom: Dom) -> Document {
+    fn position(&self, byte: usize) -> usize {
+        if self.positions.is_empty() {
+            return byte;
+        }
+        let (before, mask) = self.positions[byte / 64];
+        let prefix = (1u64 << (byte % 64)) - 1;
+        byte - before - (mask & prefix).count_ones() as usize
+    }
+
+    fn python_outline(&self, mut outline: CorePageOutline) -> CorePageOutline {
+        if !self.positions.is_empty() {
+            for node in &mut outline.nodes {
+                node.source_range = node
+                    .source_range
+                    .map(|(start, end)| (self.position(start), self.position(end)));
+            }
+        }
+        outline
+    }
+
+    fn parse(source: &str) -> Document {
+        let mut positions = Vec::new();
+        if !source.is_ascii() {
+            let mut before = 0;
+            for block in source.as_bytes().chunks(64) {
+                let mut mask = 0u64;
+                for (i, byte) in block.iter().enumerate() {
+                    if byte & 0xc0 == 0x80 {
+                        mask |= 1 << i;
+                    }
+                }
+                positions.push((before, mask));
+                before += mask.count_ones() as usize;
+            }
+            // A half-open range can end exactly at a block boundary.
+            positions.push((before, 0));
+        }
         Document {
-            dom,
+            dom: domq::parse(source),
+            positions,
             base: Mutex::new(None),
         }
     }
@@ -1079,7 +1115,7 @@ impl Document {
 
     /// Extract a semantic page outline of landmarks, headings, interactive controls, and forms.
     fn outline(&self, py: Python<'_>) -> PageOutline {
-        let outline = maybe_detach(py, self.large(), || self.dom.outline());
+        let outline = maybe_detach(py, self.large(), || self.python_outline(self.dom.outline()));
         PageOutline { inner: outline }
     }
 
@@ -1093,14 +1129,14 @@ impl Document {
         maybe_detach(py, self.large(), || self.dom.to_json())
     }
 
-    /// Recovery diagnostics as `(byte_offset, message)` tuples; empty for
-    /// clean input. Offsets index the UTF-8 encoding of the source.
+    /// Recovery diagnostics as `(character_offset, message)` tuples; empty for
+    /// clean input. Offsets index the decoded Python string.
     #[getter]
     fn errors(&self) -> Vec<(usize, &'static str)> {
         self.dom
             .errors()
             .iter()
-            .map(|e| (e.position, e.message()))
+            .map(|e| (self.position(e.position), e.message()))
             .collect()
     }
 
@@ -1506,7 +1542,7 @@ impl Element {
     /// Extract a semantic page outline for this element's subtree.
     fn outline(&self, py: Python<'_>) -> PyResult<PageOutline> {
         Ok(PageOutline {
-            inner: self.detached(py, |node| node.outline())?,
+            inner: self.detached(py, |node| self.doc.get().python_outline(node.outline()))?,
         })
     }
 

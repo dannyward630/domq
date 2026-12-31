@@ -413,10 +413,10 @@ def test_unicode():
     assert doc.select_first("p[title='naïve']") == p
 
 
-def test_error_offsets_are_utf8_bytes():
+def test_error_offsets_are_string_indices():
     src = "<p>é</span>"
     ((pos, _),) = [e for e in domq.parse(src).errors if "stray" in e[1]]
-    assert src.encode()[pos:].startswith(b"</span>")
+    assert src[pos:].startswith("</span>")
 
 
 def test_never_raises_on_garbage():
@@ -1154,3 +1154,38 @@ def test_decode():
     assert "non-existent-encoding" in res.warning
 
 
+
+
+def test_unicode_error_positions():
+    html = "é🌱<b><i>x</b></i>"
+    for source in (html, html.encode()):
+        doc = domq.parse(source, encoding="utf-8")
+        assert [pos for pos, _ in doc.errors] == [html.index("</b>"), html.index("</i>")]
+
+
+def test_unicode_outline_ranges():
+    link = "<a href=/x>naïve 🌱</a>"
+    for size in (0, 62, 63, 64, 128):
+        html = "x" * size + "🌱<div>é" + link + "</div>"
+        doc = domq.parse(html)
+        for owner in (doc, doc.root):
+            node = owner.outline()[0]
+            start, end = node.source_range
+            assert html[start:end] == link
+            assert json.loads(node.to_json())["source_range"] == [start, end]
+
+
+def test_unicode_chunk_length():
+    doc = domq.parse("<p>Café / naïve 🌱</p>")
+    for owner in (doc, doc.root):
+        chunk, = owner.to_markdown_chunks(max_chars=30)
+        assert len(chunk) == len(str(chunk))
+        assert chunk.byte_size == len(str(chunk).encode())
+        assert f"len={len(chunk)}>" in repr(chunk)
+
+
+def test_decoded_outline_range_at_exact_block_end():
+    link = "<a href=/x>Café</a>"
+    html = "x" * (64 - len(link.encode())) + link
+    doc = domq.parse(html.encode("cp1252"), encoding="windows-1252")
+    assert doc.outline()[0].source_range == (html.index("<a"), len(html))
