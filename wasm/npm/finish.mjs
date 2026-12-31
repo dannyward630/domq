@@ -95,6 +95,12 @@ for (const [dir, label] of [[pkgDir, "core"], [extractDir, "extract"]]) {
     .replace("constructor(input: any);", "constructor(input: string | Uint8Array);")
     .replace("static parse(input: any): Document;", "static parse(input: string | Uint8Array): Document;")
     .replace("export function parse(input: any): DomDocument;", "export function parse(input: string | Uint8Array): DomDocument;");
+  // wasm-bindgen declares Symbol.dispose on Document. Load its TypeScript lib
+  // from this package so consumers can keep their default target libraries.
+  const disposableLib = '/// <reference lib="esnext.disposable" />';
+  if (dts.includes("[Symbol.dispose]") && !dts.includes(disposableLib)) {
+    dts = `${disposableLib}\n${dts}`;
+  }
   writeFileSync(dtsPath, dts);
   for (const pattern of extraction) {
     const declared = pattern.test(dts);

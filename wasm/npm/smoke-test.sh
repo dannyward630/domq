@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
-# Pack pkg/ exactly as `npm publish` would, install the tarball into a scratch
-# project, and run tests/node.mjs against it by package name (both entries:
-# `domq-wasm` and `domq-wasm/extract`).
+# Pack pkg/ exactly as `npm publish` would and install it in a scratch project.
+# Run the Node and TypeScript tests against both entries by package name:
+# `domq-wasm` and `domq-wasm/extract`.
 #
 #   node npm/build.mjs && sh npm/smoke-test.sh
 set -eu
@@ -24,5 +24,12 @@ done
 cd "$work"
 npm init -y >/dev/null
 npm install --silent --no-audit --no-fund ./domq-wasm-*.tgz
-cp "$crate/tests/node.mjs" .
+cp "$crate/tests/node.mjs" "$crate/tests/types.mts" "$crate/tests/types.cts" .
 node node.mjs
+
+# Consumers using ES2022's default libraries should not have to add any libs or
+# skip declaration checking. NodeNext covers both ESM and CommonJS imports.
+npm exec --yes --package=typescript@5.9.3 -- tsc \
+  --noEmit --strict --target ES2022 --module NodeNext types.mts types.cts
+npm exec --yes --package=typescript@5.9.3 -- tsc \
+  --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler types.mts

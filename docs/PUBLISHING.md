@@ -82,7 +82,7 @@ cd wasm
 node npm/build.mjs                              # core -> pkg/, extract -> pkg/extract/, Node entry points, "exports"
 wasm-pack test --node                           # binding tests, extract build
 wasm-pack test --node -- --no-default-features  # binding tests, core build
-sh npm/smoke-test.sh                            # npm-pack pkg/, install it, run tests/node.mjs against both entries
+sh npm/smoke-test.sh                            # pack pkg/ and test both entries with Node and TypeScript
 gzip -9 -c pkg/domq_wasm_bg.wasm | wc -c            # core: expect ~56.6 KB (CI gate: 60000 bytes)
 gzip -9 -c pkg/extract/domq_wasm_bg.wasm | wc -c    # extract: expect ~77.8 KB (CI gate: 80000 bytes)
 

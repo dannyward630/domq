@@ -129,7 +129,7 @@ jobs:
         run: |
           wasm-pack test --node
           wasm-pack test --node -- --no-default-features
-      - name: Smoke-test the packed npm package in Node
+      - name: Smoke-test and typecheck the packed npm package
         working-directory: wasm
         run: sh npm/smoke-test.sh
       - name: Gzipped size gates (core < 60,000 bytes, extract < 81,000 bytes)

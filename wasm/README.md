@@ -192,6 +192,11 @@ does.
 | `tables(html, selector?)` | `Table[]`: rectangularized 2D arrays of cell strings |
 | `toCsv(html, selector?)` | `string`: RFC 4180 CSV representation of tables |
 
+Omit `maxChars` or pass `null` for the default budget of 1,500 characters.
+JavaScript callers should pass an integer from 0 to 4,294,967,295. The
+Wasm binding coerces other values to an unsigned 32-bit integer. For
+example, `1.5` becomes `1` and `-1` becomes `4,294,967,295`.
+
 ### Parse once, query many times
 
 Each function above parses the HTML again. To run several queries on one
@@ -215,7 +220,8 @@ doc.free(); // release its wasm memory now instead of waiting for the GC
 `toJSON()` returns the same as
 `tree()`, so `JSON.stringify(doc)` gives the JSON tree. Where explicit resource
 management is available, `using doc = new Document(html)` frees it
-automatically.
+automatically. The package declarations include the disposable library
+reference for TypeScript 5.2 and later.
 
 If you also use the DOM's `Document` type in the same file, rename the import:
 `import { Document as HtmlDocument } from "domq-wasm"`.
@@ -341,7 +347,7 @@ cd wasm
 node npm/build.mjs                       # core -> pkg/, extract -> pkg/extract/, then the Node entry points + "exports"
 wasm-pack test --node                    # Rust-side tests of the bindings (the extract build)
 wasm-pack test --node -- --no-default-features   # the same, for the core build
-sh npm/smoke-test.sh                     # pack pkg/ and run tests/node.mjs against both entries
+sh npm/smoke-test.sh                     # pack pkg/ and test both entries with Node and TypeScript
 ```
 
 `npm/build.mjs` runs `wasm-pack build --target web --release` twice: with

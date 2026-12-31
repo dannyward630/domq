@@ -365,7 +365,7 @@ impl Document {
     /// Page metadata: title, description, canonical URL, language, OpenGraph,
     /// Twitter Cards, feeds, and JSON-LD blocks.
     #[wasm_bindgen(unchecked_return_type = "Metadata")]
-    pub fn metadata(&self, base_url: Option<String>) -> JsValue {
+    pub fn metadata(&self, #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>) -> JsValue {
         let base = self.dom.base_url(base_url.as_deref());
         let mut meta = self.dom.metadata();
         if let Some(b) = base.as_deref() {
@@ -386,7 +386,7 @@ impl Document {
 
     /// Every hyperlink (`<a href>` and `<area href>`) in document order.
     #[wasm_bindgen(unchecked_return_type = "Link[]")]
-    pub fn links(&self, base_url: Option<String>) -> JsValue {
+    pub fn links(&self, #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>) -> JsValue {
         let raw = self.dom.links(base_url.as_deref());
         let mut out = String::from("[");
         for (i, link) in raw.iter().enumerate() {
@@ -401,7 +401,10 @@ impl Document {
 
     /// Every embedded resource URL in document order.
     #[wasm_bindgen(unchecked_return_type = "Resource[]")]
-    pub fn resources(&self, base_url: Option<String>) -> JsValue {
+    pub fn resources(
+        &self,
+        #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>,
+    ) -> JsValue {
         let raw = self.dom.resources(base_url.as_deref());
         let mut out = String::from("[");
         for (i, res) in raw.iter().enumerate() {
@@ -414,9 +417,12 @@ impl Document {
         json(&out)
     }
 
-    /// CommonMark + GFM Markdown split at headings into chunks under `max_chars`.
+    /// CommonMark + GFM Markdown split at headings into chunks under `maxChars`.
     #[wasm_bindgen(js_name = toMarkdownChunks, unchecked_return_type = "Chunk[]")]
-    pub fn to_markdown_chunks(&self, max_chars: Option<usize>) -> JsValue {
+    pub fn to_markdown_chunks(
+        &self,
+        #[wasm_bindgen(js_name = maxChars)] max_chars: Option<usize>,
+    ) -> JsValue {
         let budget = max_chars.unwrap_or(1500);
         let chunks = self.dom.to_markdown_chunks(budget);
         let mut out = String::from("[");
@@ -604,28 +610,37 @@ pub fn main_content(html: &str) -> JsValue {
 /// Twitter Cards, feeds, and JSON-LD blocks.
 #[cfg(feature = "extract")]
 #[wasm_bindgen(unchecked_return_type = "Metadata")]
-pub fn metadata(html: &str, base_url: Option<String>) -> JsValue {
+pub fn metadata(
+    html: &str,
+    #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>,
+) -> JsValue {
     Document::from_str(html).metadata(base_url)
 }
 
 /// Every hyperlink (`<a href>` and `<area href>`) in document order.
 #[cfg(feature = "extract")]
 #[wasm_bindgen(unchecked_return_type = "Link[]")]
-pub fn links(html: &str, base_url: Option<String>) -> JsValue {
+pub fn links(html: &str, #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>) -> JsValue {
     Document::from_str(html).links(base_url)
 }
 
 /// Every embedded resource URL in document order.
 #[cfg(feature = "extract")]
 #[wasm_bindgen(unchecked_return_type = "Resource[]")]
-pub fn resources(html: &str, base_url: Option<String>) -> JsValue {
+pub fn resources(
+    html: &str,
+    #[wasm_bindgen(js_name = baseUrl)] base_url: Option<String>,
+) -> JsValue {
     Document::from_str(html).resources(base_url)
 }
 
-/// CommonMark + GFM Markdown split at headings into chunks under `max_chars`.
+/// CommonMark + GFM Markdown split at headings into chunks under `maxChars`.
 #[cfg(feature = "extract")]
 #[wasm_bindgen(js_name = toMarkdownChunks, unchecked_return_type = "Chunk[]")]
-pub fn to_markdown_chunks(html: &str, max_chars: Option<usize>) -> JsValue {
+pub fn to_markdown_chunks(
+    html: &str,
+    #[wasm_bindgen(js_name = maxChars)] max_chars: Option<usize>,
+) -> JsValue {
     Document::from_str(html).to_markdown_chunks(max_chars)
 }
 
